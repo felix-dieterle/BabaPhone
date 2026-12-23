@@ -44,6 +44,7 @@ class AudioMonitorService : Service() {
     private var networkDiscovery: NetworkDiscoveryManager? = null
     private var audioStreamManager: AudioStreamManager? = null
     private var audioLevelCallback: ((Float) -> Unit)? = null
+    private var connectionStateCallback: ((Boolean) -> Unit)? = null
     private var deviceDiscoveryCallback: Pair<((DeviceInfo) -> Unit), ((DeviceInfo) -> Unit)>? = null
     
     private var deviceName: String = ""
@@ -51,6 +52,9 @@ class AudioMonitorService : Service() {
     private var devicePort: Int = NetworkDiscoveryManager.DEFAULT_PORT
     
     companion object {
+        const val PREFS_NAME = "BabaPhonePrefs"
+        const val PREF_MONITORING_ACTIVE = "monitoring_active"
+        const val ACTION_STOP = "de.felixdieterle.babaphone.action.STOP"
         private const val CHANNEL_ID = "AudioMonitorChannel"
         private const val NOTIFICATION_ID = 1
         private const val SAMPLE_RATE = 44100
@@ -72,18 +76,34 @@ class AudioMonitorService : Service() {
     }
     
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            isRunning.set(false)
+            markMonitoringActive(false)
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         mode = intent?.getStringExtra("MODE") ?: "CHILD"
         deviceAddress = intent?.getStringExtra("DEVICE_ADDRESS") ?: ""
         devicePort = intent?.getIntExtra("DEVICE_PORT", NetworkDiscoveryManager.DEFAULT_PORT) ?: NetworkDiscoveryManager.DEFAULT_PORT
         deviceName = intent?.getStringExtra("DEVICE_NAME") ?: Build.MODEL
         
         startForeground(NOTIFICATION_ID, createNotification())
+        markMonitoringActive(true)
         
         if (!isRunning.get()) {
             startAudioMonitoring()
         }
         
         return START_STICKY
+    }
+
+    private fun markMonitoringActive(active: Boolean) {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREF_MONITORING_ACTIVE, active)
+            .apply()
     }
     
     private fun startAudioMonitoring() {
@@ -222,7 +242,7 @@ class AudioMonitorService : Service() {
         // If a specific device is selected, connect to it
         if (deviceAddress.isNotEmpty()) {
             audioStreamManager?.connectToDevice(deviceAddress, devicePort) {
-                // Connected
+                connectionStateCallback?.invoke(true)
             }
         }
         
@@ -296,6 +316,10 @@ class AudioMonitorService : Service() {
     fun setAudioLevelCallback(callback: (Float) -> Unit) {
         audioLevelCallback = callback
     }
+
+    fun setConnectionStateCallback(callback: (Boolean) -> Unit) {
+        connectionStateCallback = callback
+    }
     
     fun setDeviceDiscoveryCallback(
         onDeviceFound: (DeviceInfo) -> Unit,
@@ -307,6 +331,7 @@ class AudioMonitorService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isRunning.set(false)
+        markMonitoringActive(false)
         recordingThread?.join(1000)
         
         audioRecord?.stop()
@@ -329,10 +354,10 @@ class AudioMonitorService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Audio Monitor",
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Audio monitoring service"
+                description = getString(R.string.audio_monitoring)
             }
             val notificationManager = getSystemService(NotificationManager::class.java)
             notificationManager.createNotificationChannel(channel)
@@ -347,13 +372,34 @@ class AudioMonitorService : Service() {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, AudioMonitorService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         
+        val isChild = mode == "CHILD"
+        val title = getString(
+            if (isChild) R.string.notification_child_title else R.string.notification_parent_title
+        )
+        val text = getString(
+            if (isChild) R.string.notification_child_text else R.string.notification_parent_text
+        )
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.monitoring_active))
-            .setContentText(getString(R.string.audio_monitoring))
+            .setContentTitle(title)
+            .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(pendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                getString(R.string.notification_stop_action),
+                stopIntent
+            )
             .build()
     }
 }

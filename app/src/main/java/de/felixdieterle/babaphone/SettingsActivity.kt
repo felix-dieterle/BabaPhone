@@ -3,81 +3,100 @@ package de.felixdieterle.babaphone
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.View
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import de.felixdieterle.babaphone.databinding.ActivitySettingsBinding
 
 class SettingsActivity : AppCompatActivity() {
-    
+
     private lateinit var binding: ActivitySettingsBinding
     private lateinit var sharedPreferences: SharedPreferences
-    
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        
-        // Enable back button in action bar
+
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.title = getString(R.string.settings)
-        
+
         sharedPreferences = getSharedPreferences("BabaPhonePrefs", Context.MODE_PRIVATE)
-        
-        // Load saved settings
+
         val sensitivity = sharedPreferences.getInt(PREF_SENSITIVITY, 50)
         val volume = sharedPreferences.getInt(PREF_VOLUME, 80)
         val mobileDataEnabled = sharedPreferences.getBoolean(PREF_MOBILE_DATA_ENABLED, false)
         val backendUrl = sharedPreferences.getString(PREF_BACKEND_URL, DEFAULT_BACKEND_URL) ?: DEFAULT_BACKEND_URL
-        
+
         binding.sensitivitySeekBar.progress = sensitivity
         binding.volumeSeekBar.progress = volume
         binding.sensitivityValue.text = "$sensitivity%"
         binding.volumeValue.text = "$volume%"
         binding.mobileDataSwitch.isChecked = mobileDataEnabled
         binding.backendUrlInput.setText(backendUrl)
-        
-        // Set up listeners
+
         binding.sensitivitySeekBar.setOnSeekBarChangeListener(
             createSeekBarListener(binding.sensitivityValue, PREF_SENSITIVITY)
         )
-        
         binding.volumeSeekBar.setOnSeekBarChangeListener(
             createSeekBarListener(binding.volumeValue, PREF_VOLUME)
         )
-        
-        // Mobile data switch
+
         binding.mobileDataSwitch.setOnCheckedChangeListener { _, isChecked ->
             sharedPreferences.edit().putBoolean(PREF_MOBILE_DATA_ENABLED, isChecked).apply()
+            if (isChecked) saveBackendUrl() else binding.backendUrlError.visibility = View.GONE
         }
-        
-        // Backend URL input
+
         binding.backendUrlInput.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) {
-                val url = binding.backendUrlInput.text.toString()
-                sharedPreferences.edit().putString(PREF_BACKEND_URL, url).apply()
-            }
+            if (!hasFocus) saveBackendUrl()
         }
     }
-    
+
     private fun createSeekBarListener(
-        valueTextView: android.widget.TextView,
+        valueTextView: TextView,
         preferenceKey: String
-    ) = object : android.widget.SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+    ) = object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
             valueTextView.text = "$progress%"
-        }
-        override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
-        override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
-            seekBar?.let {
-                sharedPreferences.edit().putInt(preferenceKey, it.progress).apply()
+            if (fromUser) {
+                sharedPreferences.edit().putInt(preferenceKey, progress).apply()
             }
         }
+
+        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
     }
-    
+
+    private fun saveBackendUrl(): Boolean {
+        val url = binding.backendUrlInput.text.toString().trim().trimEnd('/')
+        val valid = url.startsWith("http://") || url.startsWith("https://")
+        val showError = !valid && binding.mobileDataSwitch.isChecked
+        binding.backendUrlError.visibility = if (showError) View.VISIBLE else View.GONE
+        if (valid) {
+            sharedPreferences.edit().putString(PREF_BACKEND_URL, url).apply()
+        }
+        return valid
+    }
+
+    override fun onPause() {
+        super.onPause()
+        saveBackendUrl()
+    }
+
     override fun onSupportNavigateUp(): Boolean {
+        val valid = saveBackendUrl()
+        if (!valid && binding.mobileDataSwitch.isChecked) {
+            Toast.makeText(this, getString(R.string.backend_url_invalid), Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, getString(R.string.settings_saved), Toast.LENGTH_SHORT).show()
+        }
         finish()
         return true
     }
-    
+
     companion object {
         const val PREF_SENSITIVITY = "sensitivity"
         const val PREF_VOLUME = "volume"
