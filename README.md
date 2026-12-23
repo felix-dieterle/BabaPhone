@@ -1,201 +1,87 @@
 # BabaPhone
 
-Eine einfache Android Babyphone-App mit folgenden Funktionen:
+Einfache Android-Babyphone-App (Audio-Monitor) für zwei Geräte im selben Netzwerk.
+Kind-Gerät sendet, Eltern-Gerät empfängt – als Hintergrunddienst mit Benachrichtigung.
 
-**Package Name:** `de.felixdieterle.babaphone`
+- **Package:** `de.felixdieterle.babaphone`
+- **Min. Android:** 7.0 (API 24), Target API 34
+- **Lizenz:** MIT
 
-## Features
+## Funktionen
 
-- **WLAN-Unterstützung** (Standard): Direkte Verbindung zwischen Geräten über WiFi ✅
-- **Automatischer Hotspot**: Automatische Hotspot-Erstellung im Kind-Modus wenn kein WLAN verfügbar ✅
-- **Verbindungserkennung**: Automatische Erkennung des besten Verbindungsmodus ✅
-- **Mobile Daten**: Unterstützung für Verbindung über mobile Daten (mit Backend) ✅ *Neu implementiert*
-- **Mehrere Kindgeräte**: Unterstützt mehrere Baby-Einheiten gleichzeitig ✅
-- **Standard Babyphone-Funktionalität**: Audio-Überwachung ohne Kamera ✅
-- **Eltern- und Kind-Modus**: Wählen Sie, ob das Gerät als Empfänger (Eltern) oder Sender (Kind) fungiert ✅
-- **Visuelle Modi-Unterscheidung**: Verschiedene Symbole für Kind-Modus (📱👶) und Eltern-Modus (📱👨‍👩‍👧) ✅
-- **Einstellungen-Menü**: Einfacher Zugriff auf Empfindlichkeit und Lautstärke über das Menü ✅
-- **Persistente Einstellungen**: Einstellungen werden automatisch gespeichert und beim nächsten Start wiederhergestellt ✅
+- **Eltern- / Kind-Modus** mit eigener visueller Kennzeichnung
+- **WLAN (Standard):** Gerätefindung per mDNS/NSD, Audio-Streaming über TCP
+- **Hotspot-Modus:** Kind-Gerät startet automatisch einen lokalen Hotspot, wenn kein WLAN verfügbar ist (API 26+)
+- **Mobile-Daten-Modus:** Verbindung über PHP-Backend (Signaling + Audio-Relay)
+- **Mehrere Kind-Geräte** gleichzeitig
+- **Einstellungen:** Empfindlichkeit und Lautstärke, persistent gespeichert
+- **Audio-Level-Anzeige** im Kind-Modus, Übertragung nur oberhalb der Empfindlichkeitsschwelle
 
 ## Installation
 
-1. Laden Sie die APK aus den [Releases](https://github.com/felix-dieterle/BabaPhone/releases) herunter
-2. Installieren Sie die APK auf Ihren Android-Geräten
-3. Erteilen Sie die erforderlichen Berechtigungen (Mikrofon, Netzwerk)
+APK aus den [Releases](https://github.com/felix-dieterle/BabaPhone/releases) laden und auf beiden Geräten installieren. Mikrofon- und Benachrichtigungsberechtigung erteilen.
 
-## Verwendung
+## Schnellstart (WLAN)
 
-### Schnellstart
+1. Beide Geräte im selben WLAN.
+2. **Kind-Gerät:** „Kind-Modus" wählen, dann „Start Monitoring".
+3. **Eltern-Gerät:** „Eltern-Modus" wählen, Kind-Gerät in der Liste antippen, „Start Monitoring".
+4. Optional: Einstellungen über das Menü (Empfindlichkeit, Lautstärke).
 
-1. Starten Sie die App auf beiden Geräten
-2. **Auf dem Kind-Gerät** (beim Baby):
-   - Wählen Sie "Kind-Modus"
-   - Drücken Sie "Start Monitoring"
-   - Das Gerät registriert sich automatisch im Netzwerk
-   - Sie sehen einen Live-Audio-Level-Indikator
-3. **Auf dem Eltern-Gerät**:
-   - Wählen Sie "Eltern-Modus"
-   - Warten Sie, bis das Kind-Gerät in der Liste erscheint
-   - Tippen Sie auf das gewünschte Kind-Gerät, um es auszuwählen
-   - Drücken Sie "Start Monitoring"
-4. **Einstellungen anpassen** (optional):
-   - Tippen Sie auf das Einstellungen-Symbol (⚙) in der Menüleiste
-   - Passen Sie die Empfindlichkeit an (wie leicht soll Audio übertragen werden)
-   - Passen Sie die Lautstärke an (wie laut soll das Audio abgespielt werden)
-   - Einstellungen werden automatisch gespeichert
+Hinweise: Kind-Gerät zuerst starten; ohne WLAN automatischer Hotspot im Kind-Modus (SSID/Passwort werden angezeigt, Eltern-Gerät manuell verbinden).
 
-### Funktionsweise
+### Mobile-Daten-Modus
 
-- **Automatische Geräteerkennung**: Die App verwendet Network Service Discovery (NSD/mDNS), um Geräte im gleichen WLAN-Netzwerk automatisch zu finden
-- **Geräte-Identifikation**: Jedes Kind-Gerät wird mit seinem Gerätenamen identifiziert (z.B. "Samsung Galaxy S21")
-- **Audio-Streaming**: Wenn der Geräuschpegel die eingestellte Empfindlichkeit überschreitet, wird das Audio über TCP/IP an das Eltern-Gerät gestreamt
-- **Live-Feedback**: Im Kind-Modus sehen Sie einen visuellen Indikator für den aktuellen Geräuschpegel
-
-### Wichtige Hinweise
-
-- Beide Geräte müssen im **gleichen WLAN-Netzwerk** verbunden sein
-- Das Kind-Gerät muss **zuerst** gestartet werden, damit es vom Eltern-Gerät gefunden werden kann
-- Die Audio-Übertragung erfolgt nur, wenn der Geräuschpegel die eingestellte Empfindlichkeit überschreitet
-
-### Verbindungsmodi
-
-**Aktuell verfügbar:**
-- **WLAN/WiFi**: Beide Geräte im gleichen Netzwerk (Standard) ✅
-- **Mobiler Hotspot**: Automatische Erstellung eines Hotspots wenn kein WLAN verfügbar ist ✅
-  - **Automatisch im Kind-Modus**: Wenn das Kind-Gerät kein WLAN findet, erstellt es automatisch einen Hotspot
-  - **API 26+ erforderlich**: Hotspot-Modus funktioniert ab Android 8.0 (Oreo)
-  - **Einfache Verbindung**: SSID und Passwort werden in der App angezeigt
-- **Mobile Daten Modus**: Verbindung über mobile Daten mit Backend-Server ✅ **Neu!**
-  - **Backend erforderlich**: Benötigt einen PHP-Backend-Server (siehe `backend/babyphone/` Verzeichnis)
-  - **Signaling und Relay**: Der Server vermittelt Verbindungen und kann als Audio-Relay dienen
-  - **Einstellungen**: Aktivieren Sie den Modus in den App-Einstellungen und konfigurieren Sie die Backend-URL
-  - **Mehrere Apps möglich**: Die Backend-Struktur ermöglicht das Hosting mehrerer Apps auf einem Server
-
-### Mobile Daten Modus einrichten
-
-1. **Backend-Server bereitstellen**:
-   - Siehe [Backend README](backend/README.md) für Installations- und Deployment-Anweisungen
-   - Hosting auf einem Server mit PHP-Unterstützung erforderlich
-   - HTTPS wird für Produktionsumgebungen dringend empfohlen
-   - Deploy nach `/var/www/html/babyphone/` für Produktion
-
-2. **App konfigurieren**:
-   - Öffnen Sie die Einstellungen in der App (⚙ Symbol)
-   - Aktivieren Sie "Mobile Daten-Modus aktivieren"
-   - Geben Sie die Backend-Server-URL ein:
-     - Lokal: `http://192.168.1.100:8080` (IP Ihres Computers)
-     - Produktiv: `https://ihr-server.de/babyphone`
-   - Speichern Sie die Einstellungen
-
-3. **Verbindung herstellen**:
-   - Beide Geräte müssen mit dem Internet verbunden sein (WiFi oder mobile Daten)
-   - Das Kind-Gerät registriert sich automatisch beim Backend
-   - Das Eltern-Gerät findet das Kind-Gerät über den Backend-Server
-   - Verbindung läuft primär über direkte P2P, mit Server-Relay als Fallback
-
-### Wie funktioniert der Hotspot-Modus?
-
-Der Hotspot-Modus wird **automatisch** aktiviert, wenn:
-1. Sie den **Kind-Modus** auswählen
-2. **Kein WLAN verfügbar** ist
-3. Sie "Start Monitoring" drücken
-
-**Prozess:**
-1. **Kind-Gerät** (beim Baby):
-   - Erkennt automatisch, dass kein WLAN vorhanden ist
-   - Erstellt einen mobilen Hotspot mit Namen "BabaPhone-[Gerätename]"
-   - Zeigt SSID und Passwort in der App an
-   - Wartet auf Verbindung des Eltern-Geräts
-
-2. **Eltern-Gerät**:
-   - Manuell mit dem angezeigten Hotspot verbinden (in den Geräte-Einstellungen)
-   - Zurück zur BabaPhone App wechseln
-   - "Eltern-Modus" wählen
-   - Kind-Gerät erscheint automatisch in der Liste
-   - "Start Monitoring" drücken
-
-**Hinweise:**
-- Der Hotspot wird automatisch beendet, wenn die Überwachung gestoppt wird
-- Hotspot-Modus kann den Akku schneller entleeren
-- Funktioniert nur auf Android 8.0 (API 26) oder höher
-
-Weitere Details finden Sie in der [Hotspot-Konzept-Dokumentation](HOTSPOT_CONCEPT.md).
+1. Backend bereitstellen (siehe [backend/README.md](backend/README.md)).
+2. In den App-Einstellungen Backend-URL eintragen und Modus aktivieren.
+3. Beide Geräte mit Internet verbinden – Registrierung, Discovery und Relay laufen über das Backend.
 
 ## Berechtigungen
 
-Die App benötigt folgende Berechtigungen:
-
-- **Mikrofon**: Zum Aufnehmen von Audio vom Baby
-- **Netzwerk**: Zum Verbinden der Geräte
-- **Benachrichtigungen**: Für den Vordergrund-Dienst während der Überwachung
+- `RECORD_AUDIO` – Mikrofon
+- `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE`, `CHANGE_NETWORK_STATE`
+- `ACCESS_FINE_LOCATION` / `NEARBY_WIFI_DEVICES` – WLAN-Scan/Hotspot
+- `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS` – Hintergrundüberwachung
 
 ## Entwicklung
 
-### Voraussetzungen
-
-- Android Studio Arctic Fox oder neuer
-- JDK 17
-- Android SDK 34
-
-### Build
+Voraussetzungen: JDK 17+, Android SDK 34, Gradle Wrapper (mitgeliefert).
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleDebug        # Debug-APK
+./gradlew assembleRelease      # Release-APK (Debug-Signatur)
+./gradlew test                 # Unit-Tests Android
+./gradlew lint                 # Lint
 ```
 
-### Tests
+Backend (PHP >= 7.4, Composer):
 
-**Umfassende Test-Suite:**
 ```bash
-# Android Unit-Tests
-./gradlew test
-
-# Android Tests mit Coverage
-./gradlew test jacocoTestReport
-
-# Backend Tests
-cd backend && composer test
-
-# Alle Tests
-./gradlew test && cd backend && composer test
+cd backend
+composer install
+composer test                  # PHPUnit
+php -S localhost:8080 -t babyphone &   # lokaler Server
+./test-backend.sh http://localhost:8080  # Integrationstest
 ```
 
-**Weitere Informationen:**
-- [Vollständige Test-Strategie](TESTING.md)
-- [Tests ausführen](RUNNING_TESTS.md)
-- [Test-Infrastruktur](TEST_INFRASTRUCTURE.md)
+Tests im Detail: [TESTING.md](TESTING.md). Hotspot-/Verbindungskonzept: [HOTSPOT_CONCEPT.md](HOTSPOT_CONCEPT.md).
 
-**Test-Abdeckung:**
-- Android Unit-Tests: > 70% der Business-Logik
-- Backend Unit-Tests: > 80% der API-Logik
-- Integration Tests: Vollständige kritische Workflows
+## Projektstruktur
 
-### Backend-Server (für Mobile Daten-Modus)
-
-Siehe [Backend README](backend/README.md) für:
-- Installationsanweisungen
-- Deployment auf verschiedenen Servern (Apache, Nginx)
-- Konfiguration und Sicherheit
-- API-Dokumentation
+```
+app/                      Android-App (Kotlin, ViewBinding)
+  src/main/.../network/   Discovery, Audio-Stream, Hotspot, Mobile-Data
+  src/main/.../service/   AudioMonitorService (Foreground-Service)
+backend/babyphone/        PHP-API: register, discover, signal, relay, cleanup
+backend/tests/            PHPUnit-Tests
+.github/workflows/        CI (Tests/Lint/Build) und Release (APK bei Push auf main)
+```
 
 ## CI/CD
 
-Das Projekt verwendet GitHub Actions für:
+- `android-ci.yml`: Unit-Tests, Lint, Debug-Build, PHPUnit + Backend-Integrationstest
+- `android-release.yml`: baut bei Push auf `main` eine Release-APK und legt ein GitHub-Release mit Tag `v<versionName>-<run>` an.
 
-- **Continuous Integration**: 
-  - Automatische Unit-Tests (Android & Backend) bei jedem Pull Request
-  - Lint-Analyse für Code-Qualität
-  - Code-Coverage-Berichte (Jacoco für Android, PHPUnit für Backend)
-  - Integration-Tests für Backend-APIs
-- **Automatische Releases**: Erstellung einer neuen Version bei jedem Merge in main
-- **Test-Artefakte**: Upload von Test-Ergebnissen und Coverage-Berichten
+## Sicherheit / Grenzen
 
-Siehe `.github/workflows/android-ci.yml` für Details.
-
-## Lizenz
-
-MIT License
-
-## Hinweis
-
-Dies ist eine grundlegende Implementierung. Für Produktionsumgebungen sollten zusätzliche Features wie Ende-zu-Ende-Verschlüsselung, verbesserte Verbindungsstabilität und weitere Sicherheitsmaßnahmen implementiert werden.
+Dieses Projekt ist ein einfaches Audio-Babyphone, kein zertifiziertes Medizinprodukt. Audio wird derzeit nicht Ende-zu-Ende verschlüsselt; das PHP-Backend hat keine Authentifizierung. Für Produktion: HTTPS erzwingen, `data/` sperren, API-Key/Rate-Limit ergänzen, Debug-Signing durch eigenen Release-Keystore ersetzen.

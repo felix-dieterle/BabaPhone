@@ -40,6 +40,13 @@ if ($method === 'POST') {
         }
     }
     
+    // Validate device id (safe for file storage)
+    if (!preg_match('/^[A-Za-z0-9_-]{1,64}$/', (string)$input['device_id'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'device_id must match [A-Za-z0-9_-]{1,64}']);
+        exit();
+    }
+
     // Validate device type
     if (!in_array($input['device_type'], ['parent', 'child'])) {
         http_response_code(400);

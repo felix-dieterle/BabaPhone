@@ -3,7 +3,8 @@
  * BabaPhone Backend - Cleanup Script
  * 
  * Run this periodically (e.g., via cron) to clean up old data
- * Example cron: */5 * * * * php /path/to/backend/cleanup.php
+ * Example cron entry (every 5 minutes):
+ *   0-59/5 * * * * php /path/to/backend/cleanup.php
  */
 
 require_once 'config/config.php';

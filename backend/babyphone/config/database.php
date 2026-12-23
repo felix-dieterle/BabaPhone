@@ -16,10 +16,17 @@ class Database {
         }
     }
     
+    private function isValidId($id) {
+        return is_string($id) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) === 1;
+    }
+
     /**
      * Register a device
      */
     public function registerDevice($deviceId, $deviceType, $deviceName, $ipAddress) {
+        if (!$this->isValidId($deviceId)) {
+            return null;
+        }
         $device = [
             'device_id' => $deviceId,
             'device_type' => $deviceType, // 'parent' or 'child'
@@ -37,6 +44,9 @@ class Database {
      * Get device information
      */
     public function getDevice($deviceId) {
+        if (!$this->isValidId($deviceId)) {
+            return null;
+        }
         return $this->loadData('devices/' . $deviceId . '.json');
     }
     
@@ -90,6 +100,9 @@ class Database {
      * Remove device
      */
     public function removeDevice($deviceId) {
+        if (!$this->isValidId($deviceId)) {
+            return false;
+        }
         $filePath = $this->dataDir . '/devices/' . $deviceId . '.json';
         if (file_exists($filePath)) {
             return unlink($filePath);
